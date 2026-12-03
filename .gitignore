@@ -35,5 +35,6 @@ Thumbs.db
 
 # Audit, Architecture & Remediation Reports (keep local only, never push to GitHub)
 /*.md
+!/README.md
 /docs/architecture/
 /reports/

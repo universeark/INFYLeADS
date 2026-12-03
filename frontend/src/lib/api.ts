@@ -1,5 +1,9 @@
 import { supabase } from './supabase';
 
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || '/api/v1'
+).replace(/\/+$/, '');
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -30,7 +34,7 @@ export async function apiRequest<T>(
   if (options.orgId) headers['X-Org-Id'] = options.orgId;
   if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
 
-  const res = await fetch(`/api/v1${path}`, {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
     method: options.method || 'GET',
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,

@@ -15,7 +15,7 @@ target_metadata = Base.metadata
 
 
 def _sync_database_url() -> str:
-    url = os.environ.get("DATABASE_URL") or config.get_main_option("sqlalchemy.url")
+    url = config.get_main_option("sqlalchemy.url") or os.environ.get("DATABASE_URL")
     return url.replace("+aiosqlite", "").replace("+asyncpg", "+psycopg2")
 
 

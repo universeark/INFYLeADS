@@ -58,6 +58,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     supabaseSynced,
     realtimeConnected,
     lastSyncedAt,
+    apiError,
+    loadingData,
     refreshData,
     backendOnline,
     threads,
@@ -485,7 +487,20 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </header>
 
         {/* Page Body */}
-        <main id="main" className="flex-1 overflow-y-auto p-4 lg:p-6">{children}</main>
+        <main id="main" className="flex-1 overflow-y-auto p-4 lg:p-6">
+          {apiError && (
+            <div
+              role="alert"
+              className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-[var(--text-primary)]"
+            >
+              <span>Backend API notice: {apiError}</span>
+              <Button size="sm" variant="secondary" loading={loadingData} onClick={() => refreshData()}>
+                Retry Sync
+              </Button>
+            </div>
+          )}
+          {children}
+        </main>
       </div>
 
       {/* Command Palette Modal */}

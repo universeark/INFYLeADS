@@ -16,7 +16,7 @@ from app.core.security import (
     idempotency_store,
     rate_limit,
     require_role,
-    verify_webhook_request,
+    verify_webhook_request_async,
 )
 from app.models.entities import (
     ApiCredentialModel,
@@ -30,6 +30,7 @@ from app.models.entities import (
     InboxThreadModel,
     InvitationModel,
     MembershipModel,
+    OutboundMessageModel,
     ProspectModel,
     ProviderIntegrationModel,
     SuppressionEntryModel,
@@ -571,13 +572,57 @@ async def approve_campaign(
     )
     if not cmp:
         raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "Campaign not found"})
-    cmp.sent_count += cmp.pending_drafts
+    draft_count = cmp.pending_drafts
     cmp.pending_drafts = 0
     cmp.status = "active"
-    await record_audit_log(db, tenant.org_id, tenant.user_id, "campaign.approved", "campaign", cmp.id)
+    # Queue outbound message records for worker dispatch; sent_count only increments on provider_accepted
+    for i in range(draft_count):
+        db.add(
+            OutboundMessageModel(
+                id=f"out-{uuid.uuid4().hex[:10]}",
+                org_id=tenant.org_id,
+                campaign_id=cmp.id,
+                recipient_email=f"queued-recipient-{i + 1}@pending.local",
+                subject=cmp.subject_preview,
+                body="",
+                status="queued",
+                provider="pending-worker",
+            )
+        )
+    await record_audit_log(
+        db, tenant.org_id, tenant.user_id, "campaign.approved_queued", "campaign", cmp.id, {"queued": draft_count}
+    )
     await db.commit()
     await db.refresh(cmp)
     return cmp
+
+
+@api_router.get("/outbound-messages")
+async def list_outbound_messages(
+    tenant: TenantContext = Depends(get_current_tenant),
+    db: AsyncSession = Depends(get_db),
+):
+    rows = (
+        await db.scalars(
+            select(OutboundMessageModel)
+            .where(OutboundMessageModel.org_id == tenant.org_id)
+            .order_by(OutboundMessageModel.created_at.desc())
+        )
+    ).all()
+    return [
+        {
+            "id": r.id,
+            "campaign_id": r.campaign_id,
+            "thread_id": r.thread_id,
+            "approval_id": r.approval_id,
+            "recipient_email": r.recipient_email,
+            "status": r.status,
+            "provider": r.provider,
+            "provider_message_id": r.provider_message_id,
+            "error": r.error,
+        }
+        for r in rows
+    ]
 
 
 @api_router.get("/inbox/threads", response_model=list[InboxThreadOut])
@@ -674,20 +719,40 @@ async def email_webhook(
     if not settings.email_webhook_enabled:
         raise HTTPException(status_code=404, detail={"code": "WEBHOOK_DISABLED", "message": "Email webhook disabled"})
     raw = await request.body()
-    verify_webhook_request(
+    data = await request.json() if raw else {}
+    org_id = data.get("org_id")
+    if not org_id or not isinstance(org_id, str):
+        raise HTTPException(status_code=400, detail={"code": "MISSING_ORG_ID", "message": "Webhook org_id is required."})
+
+    # Verify HMAC + timestamp + distributed replay BEFORE trusting or mutating any tenant state
+    await verify_webhook_request_async(
         raw,
         signature_header=x_infy_signature,
         timestamp_header=x_infy_timestamp,
         secret=settings.email_webhook_secret,
         max_skew_seconds=settings.email_webhook_max_skew_seconds,
+        scope=org_id,
     )
-    data = await request.json()
+
+    ws = await db.get(WorkspaceModel, org_id)
+    if not ws:
+        raise HTTPException(status_code=404, detail={"code": "UNKNOWN_TENANT", "message": "Unknown organization"})
+
     event_type = data.get("event")
     email = data.get("email")
-    org_id = data.get("org_id", "ws-b2b")
+    await record_audit_log(
+        db,
+        org_id,
+        "webhook",
+        f"webhook.email.{event_type or 'unknown'}",
+        "email_webhook",
+        org_id,
+    )
     if event_type in ("bounce", "unsubscribe", "complaint") and email:
         await add_suppression(db, org_id, "webhook", email, event_type)
-    return {"received": True}
+    else:
+        await db.commit()
+    return {"received": True, "org_id": org_id}
 
 
 # ---------------------------------------------------------------------------
@@ -787,8 +852,12 @@ async def run_workflow_endpoint(
     )
     if not wf:
         raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "Workflow not found"})
-    key = idempotency_key or f"run-{uuid.uuid4().hex[:12]}"
-    return await execute_workflow(db, tenant.org_id, wf, payload, idempotency_key=key)
+    if not idempotency_key or not idempotency_key.strip():
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "MISSING_IDEMPOTENCY_KEY", "message": "Idempotency-Key header is required."},
+        )
+    return await execute_workflow(db, tenant.org_id, wf, payload, idempotency_key=idempotency_key.strip())
 
 
 @api_router.get("/workflows/executions", response_model=list[WorkflowExecutionOut])

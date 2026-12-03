@@ -153,6 +153,53 @@ def verify_hmac_signature(body: bytes, signature: str | None, secret: str) -> bo
     return hmac.compare_digest(expected, provided)
 
 
+async def verify_webhook_request_async(
+    body: bytes,
+    signature_header: str | None,
+    timestamp_header: str | None,
+    secret: str,
+    max_skew_seconds: int = 300,
+    scope: str = "global",
+) -> None:
+    """Enforce mandatory HMAC-SHA256 signature + timestamp freshness + distributed replay protection."""
+    from app.core.replay import replay_store
+
+    if not secret:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"code": "WEBHOOK_NOT_CONFIGURED", "message": "Webhook secret is not configured."},
+        )
+    if not signature_header or not timestamp_header:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "MISSING_WEBHOOK_AUTH", "message": "Missing webhook signature or timestamp."},
+        )
+    try:
+        ts = int(timestamp_header.strip())
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "INVALID_TIMESTAMP", "message": "Malformed webhook timestamp."},
+        ) from exc
+
+    now = int(time.time())
+    if abs(now - ts) > max_skew_seconds:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "EXPIRED_WEBHOOK", "message": "Webhook timestamp outside allowed window."},
+        )
+
+    signed_payload = f"{ts}.".encode("utf-8") + body
+    if not verify_hmac_signature(signed_payload, signature_header, secret):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "INVALID_SIGNATURE", "message": "Invalid webhook HMAC signature."},
+        )
+
+    replay_key = f"{scope}:{ts}:{signature_header.strip()}"
+    await replay_store.check_and_register(replay_key, ttl_seconds=max_skew_seconds)
+
+
 def verify_webhook_request(
     body: bytes,
     signature_header: str | None,

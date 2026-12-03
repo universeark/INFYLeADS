@@ -12,6 +12,7 @@ class Settings(BaseSettings):
 
     # Auth & Multi-Tenancy (Fail-Closed by default: SEC-IND-01)
     require_auth: bool = True
+    auto_create_tables: bool = False  # Must remain False outside explicit test fixtures; use Alembic
     supabase_url: str = ""
     supabase_publishable_key: str = ""
     supabase_jwt_issuer: str = ""
@@ -43,8 +44,16 @@ class Settings(BaseSettings):
         """Fail closed at startup in non-development environments."""
         if self.is_dev_or_test():
             return
+        if self.auto_create_tables:
+            raise RuntimeError("SECURITY VIOLATION: AUTO_CREATE_TABLES cannot be true in staging/production; use Alembic.")
         if not self.require_auth:
             raise RuntimeError("SECURITY VIOLATION: REQUIRE_AUTH cannot be false outside development/test.")
+        if self.database_url.startswith("sqlite"):
+            raise RuntimeError("SECURITY VIOLATION: SQLite is not permitted in staging/production; configure PostgreSQL DATABASE_URL.")
+        if not self.redis_url:
+            raise RuntimeError("SECURITY VIOLATION: REDIS_URL is required in staging/production for distributed replay protection.")
+        if "*" in self.cors_origins:
+            raise RuntimeError("SECURITY VIOLATION: Wildcard CORS_ORIGINS is forbidden in staging/production.")
         if not self.vault_master_key or len(self.vault_master_key) < 16:
             raise RuntimeError("SECURITY VIOLATION: VAULT_MASTER_KEY (>=16 chars) is required in staging/production.")
         if self.email_webhook_enabled and not self.email_webhook_secret:

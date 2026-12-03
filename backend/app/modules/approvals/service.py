@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from fastapi import HTTPException, status
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,6 +41,7 @@ async def decide_approval(
     approval_id: str,
     decision: str,
     expected_sha256: str,
+    auto_dispatch: bool = True,
 ) -> ApprovalRequestModel:
     req = await db.scalar(
         select(ApprovalRequestModel).where(
@@ -82,11 +83,28 @@ async def decide_approval(
     if req.execution_id:
         exec_row = await db.get(WorkflowExecutionModel, req.execution_id)
         if exec_row and exec_row.org_id == tenant.org_id:
-            exec_row.status = "completed" if decision == "approved" else "cancelled"
-            exec_row.finished_at = now
+            if decision == "rejected":
+                exec_row.status = "cancelled"
+                exec_row.current_node_id = "approval_rejected"
+                exec_row.finished_at = now
+            else:
+                exec_row.status = "queued"
+                exec_row.current_node_id = "dispatch_queued"
 
     await db.commit()
     await db.refresh(req)
+
+    # Durable dispatch on approval when execution_id is present
+    if decision == "approved" and auto_dispatch and req.execution_id:
+        from app.workers.queue import workflow_dispatch_queue
+
+        workflow_dispatch_queue.enqueue(
+            org_id=tenant.org_id,
+            topic="approval.dispatch",
+            payload={"approval_id": req.id, "execution_id": req.execution_id},
+            idempotency_key=f"dispatch:{req.id}",
+        )
+
     return req
 
 
@@ -95,6 +113,7 @@ async def verify_approval_for_execution(
     org_id: str,
     approval_id: str,
     current_payload: dict[str, Any],
+    consume: bool = False,
 ) -> ApprovalRequestModel:
     req = await db.scalar(
         select(ApprovalRequestModel).where(
@@ -127,4 +146,8 @@ async def verify_approval_for_execution(
             status_code=403,
             detail={"code": "APPROVAL_NOT_GRANTED", "message": f"Approval status is '{req.status}'"},
         )
+
+    if consume:
+        req.status = "consumed"
+        await record_audit_log(db, org_id, "system", "approval.consumed", "approval_request", req.id)
     return req

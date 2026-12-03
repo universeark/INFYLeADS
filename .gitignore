@@ -32,3 +32,8 @@ frontend/.vercel/
 # OS & Editor Junk
 .DS_Store
 Thumbs.db
+
+# Audit, Architecture & Remediation Reports (keep local only, never push to GitHub)
+/*.md
+/docs/architecture/
+/reports/

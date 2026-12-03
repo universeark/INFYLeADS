@@ -106,7 +106,11 @@ def test_payload_bound_approval_and_suppression():
         wfs = client.get("/api/v1/automations").json()
         wf_id = wfs[0]["id"]
         payload = {"to": "buyer@acme.example", "subject": "Hello", "body": "Initial draft"}
-        exec_res = client.post(f"/api/v1/workflows/{wf_id}/execute", json=payload)
+        exec_res = client.post(
+            f"/api/v1/workflows/{wf_id}/execute",
+            headers={"Idempotency-Key": "test-wf-run-1"},
+            json=payload,
+        )
         assert exec_res.status_code == 200
         assert exec_res.json()["status"] == "waiting_approval"
 
@@ -151,17 +155,32 @@ def test_startup_security_fails_closed_in_production():
     import pytest
     from app.core.config import Settings
 
+    base_pg = "postgresql+asyncpg://user:pass@host:5432/db"
+    base_redis = "redis://localhost:6379/0"
+
+    with pytest.raises(RuntimeError, match="AUTO_CREATE_TABLES"):
+        Settings(app_env="production", auto_create_tables=True, require_auth=True, database_url=base_pg, redis_url=base_redis, vault_master_key="x" * 24, email_webhook_secret="sec").validate_startup_security()
+
     with pytest.raises(RuntimeError, match="REQUIRE_AUTH"):
-        Settings(app_env="production", require_auth=False, vault_master_key="x" * 24, email_webhook_secret="sec").validate_startup_security()
+        Settings(app_env="production", auto_create_tables=False, require_auth=False, database_url=base_pg, redis_url=base_redis, vault_master_key="x" * 24, email_webhook_secret="sec").validate_startup_security()
+
+    with pytest.raises(RuntimeError, match="SQLite"):
+        Settings(app_env="production", auto_create_tables=False, require_auth=True, database_url="sqlite+aiosqlite:///x.db", redis_url=base_redis, vault_master_key="x" * 24, email_webhook_secret="sec").validate_startup_security()
+
+    with pytest.raises(RuntimeError, match="REDIS_URL"):
+        Settings(app_env="production", auto_create_tables=False, require_auth=True, database_url=base_pg, redis_url="", vault_master_key="x" * 24, email_webhook_secret="sec").validate_startup_security()
+
+    with pytest.raises(RuntimeError, match="CORS_ORIGINS"):
+        Settings(app_env="production", auto_create_tables=False, require_auth=True, database_url=base_pg, redis_url=base_redis, cors_origins=["*"], vault_master_key="x" * 24, email_webhook_secret="sec").validate_startup_security()
 
     with pytest.raises(RuntimeError, match="VAULT_MASTER_KEY"):
-        Settings(app_env="production", require_auth=True, vault_master_key="", email_webhook_secret="sec").validate_startup_security()
+        Settings(app_env="production", auto_create_tables=False, require_auth=True, database_url=base_pg, redis_url=base_redis, vault_master_key="", email_webhook_secret="sec").validate_startup_security()
 
     with pytest.raises(RuntimeError, match="EMAIL_WEBHOOK_SECRET"):
-        Settings(app_env="production", require_auth=True, vault_master_key="x" * 24, email_webhook_secret="").validate_startup_security()
+        Settings(app_env="production", auto_create_tables=False, require_auth=True, database_url=base_pg, redis_url=base_redis, vault_master_key="x" * 24, email_webhook_secret="").validate_startup_security()
 
     # Valid production settings pass
-    Settings(app_env="production", require_auth=True, vault_master_key="x" * 24, email_webhook_secret="sec").validate_startup_security()
+    Settings(app_env="production", auto_create_tables=False, require_auth=True, database_url=base_pg, redis_url=base_redis, cors_origins=["https://infyleads.vercel.app"], vault_master_key="x" * 24, email_webhook_secret="sec").validate_startup_security()
 
 
 def test_secret_vault_aes_gcm_tamper_wrong_key_and_rotation():
@@ -207,7 +226,7 @@ def test_webhook_hmac_replay_and_timestamp():
     prev_sec = settings.email_webhook_secret
     try:
         with TestClient(app) as client:
-            body = json.dumps({"event": "bounce", "email": "bounced@acme.example", "org_id": "ws-b2b"}).encode()
+            body = json.dumps({"event": "bounce", "email": "bounced@acme.example", "org_id": "ws-b2b-1"}).encode()
 
             # Missing secret -> 503
             settings.email_webhook_secret = ""

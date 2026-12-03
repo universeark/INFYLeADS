@@ -72,3 +72,6 @@ class DurableJobQueue:
         queued = sum(1 for j in self._jobs.values() if j.status == "queued")
         running = sum(1 for j in self._jobs.values() if j.status == "running")
         return {"queued": queued, "running": running, "dead_letter": len(self.dead_letter_queue)}
+
+
+workflow_dispatch_queue = DurableJobQueue()

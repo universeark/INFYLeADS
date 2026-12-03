@@ -1,0 +1,34 @@
+# Secrets & Environment Files
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env
+
+# Local Databases
+backend/data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+
+# Python & Virtual Environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Node & Build Artifacts
+node_modules/
+frontend/dist/
+frontend/.vercel/
+*.tsbuildinfo
+
+# Large Third-Party Source Archives (>100MB GitHub limit)
+*.zip
+
+# OS & Editor Junk
+.DS_Store
+Thumbs.db

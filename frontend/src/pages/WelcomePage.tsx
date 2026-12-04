@@ -137,7 +137,7 @@ export const WelcomePage: React.FC = () => {
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-3.5 lg:px-10">
           <div className="flex items-center gap-2.5">
             <Logo3D size="sm" />
-            <span className="text-[15.5px] font-semibold tracking-tight">INFYLeAD</span>
+            <span className="text-[15.5px] font-semibold tracking-tight">InfinityLeads</span>
           </div>
 
           <nav
@@ -560,7 +560,7 @@ export const WelcomePage: React.FC = () => {
             {[
               {
                 quote:
-                  'We cut our monthly enrichment spend by 74% after switching to INFYLeAD BYO-key waterfalls and local caching.',
+                  'We cut our monthly enrichment spend by 74% after switching to InfinityLeads BYO-key waterfalls and local caching.',
                 author: 'Maya Lin',
                 role: 'Head of Growth, Veloce Cloud',
               },
@@ -681,7 +681,7 @@ export const WelcomePage: React.FC = () => {
           <div className="flex items-center gap-3">
             <Logo3D size="sm" interactive={false} />
             <div>
-              <p className="text-sm font-semibold">INFYLeAD</p>
+              <p className="text-sm font-semibold">InfinityLeads</p>
               <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-zinc-400'}`}>
                 Unified Lead &amp; Relationship Intelligence OS
               </p>
@@ -714,7 +714,7 @@ export const WelcomePage: React.FC = () => {
           </div>
 
           <p className={`text-xs ${isLight ? 'text-slate-400' : 'text-zinc-500'}`}>
-            © 2026 INFYLeAD. All rights reserved.
+              © 2026 InfinityLeads. All rights reserved.
           </p>
         </div>
       </footer>

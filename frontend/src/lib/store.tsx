@@ -176,7 +176,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setLastSyncedAt(new Date().toISOString());
       return true;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unable to reach INFYLeAD backend API';
+      const msg = err instanceof Error ? err.message : 'Unable to reach InfinityLeads backend API';
       setApiError(msg);
       return false;
     } finally {

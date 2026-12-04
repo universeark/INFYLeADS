@@ -10,7 +10,7 @@ import {
 } from '../types/contracts';
 
 export const INITIAL_WORKSPACES: Workspace[] = [
-  { id: 'ws-b2b-1', name: 'INFYLeAD Workspace', mode: 'b2b', role: 'Owner' },
+  { id: 'ws-b2b-1', name: 'InfinityLeads Workspace', mode: 'b2b', role: 'Owner' },
   { id: 'ws-personal-1', name: 'Personal Workspace', mode: 'personal', role: 'Solo' },
 ];
 
@@ -75,7 +75,7 @@ export const INITIAL_INTEGRATIONS: ProviderIntegration[] = [
   },
   {
     id: 'int-crawl4ai',
-    name: 'INFYLeAD Web Extraction Engine',
+    name: 'InfinityLeads Web Extraction Engine',
     category: 'scraping',
     source_repo: 'Discovery Core',
     configured: true,
@@ -83,7 +83,7 @@ export const INITIAL_INTEGRATIONS: ProviderIntegration[] = [
   },
   {
     id: 'int-sellbird',
-    name: 'INFYLeAD AI Copilot',
+    name: 'InfinityLeads AI Copilot',
     category: 'ai',
     source_repo: 'AI Intelligence',
     configured: false,

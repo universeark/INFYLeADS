@@ -202,7 +202,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <div className="truncate">
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm font-bold tracking-tight text-[var(--text-primary)]">
-                    INFYLeAD
+                    InfinityLeads
                   </span>
                   <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-primary)]">
                     OS
@@ -570,14 +570,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <Modal
         open={tourOpen}
         onClose={() => setTourOpen(false)}
-        ariaLabel="INFYLeAD workspace tour"
+        ariaLabel="InfinityLeads workspace tour"
       >
         <div className="p-6 space-y-4">
           <div className="flex items-center justify-between border-b border-white/10 pb-3">
             <div className="flex items-center gap-2.5">
               <Logo3D size="sm" interactive={false} />
               <div>
-                <h2 className="text-sm font-semibold text-white">INFYLeAD Workspace Tour</h2>
+                <h2 className="text-sm font-semibold text-white">InfinityLeads Workspace Tour</h2>
                 <p className="text-[11px] text-white/60">4-step workflow · Press Cmd/Ctrl+K anytime</p>
               </div>
             </div>

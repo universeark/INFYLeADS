@@ -56,7 +56,7 @@ export const AuthPage: React.FC = () => {
         if (err) throw err;
         if (data.session) {
           if (requestedMode) setMode(requestedMode);
-          pushToast('Account created — welcome to INFYLeAD!');
+          pushToast('Account created — welcome to InfinityLeads!');
           navigate('/dashboard', { replace: true });
         } else {
           setInfo('Account created! Please check your email inbox to confirm your address, then sign in.');
@@ -141,7 +141,7 @@ export const AuthPage: React.FC = () => {
             </h1>
             <p className="mt-1 text-xs text-white/70">
               {tab === 'login'
-                ? 'Sign in to access your INFYLeAD pipeline and AI copilot.'
+                ? 'Sign in to access your InfinityLeads pipeline and AI copilot.'
                 : 'Start finding, enriching, and closing leads in 30 seconds.'}
             </p>
           </div>
@@ -257,7 +257,7 @@ export const AuthPage: React.FC = () => {
       </main>
 
       <footer className="relative z-10 py-5 text-center text-xs text-[var(--text-muted)]">
-        © 2026 INFYLeAD. All rights reserved.
+        © 2026 InfinityLeads. All rights reserved.
       </footer>
     </div>
   );

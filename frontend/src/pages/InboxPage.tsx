@@ -112,7 +112,7 @@ export const InboxPage: React.FC = () => {
               <form onSubmit={handleSend} className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1 text-[11px] font-medium text-[var(--accent-primary)]">
-                    <Sparkles className="h-3 w-3" /> INFYLeAD AI Draft (Editable)
+                    <Sparkles className="h-3 w-3" /> InfinityLeads AI Draft (Editable)
                   </span>
                   <button
                     type="button"

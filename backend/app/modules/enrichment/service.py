@@ -89,7 +89,7 @@ async def enrich_prospect_waterfall(db: AsyncSession, prospect: ProspectModel) -
     cred = await db.scalar(
         select(ApiCredentialModel).where(
             ApiCredentialModel.org_id == org_id,
-            ApiCredentialModel.provider_id.in_(["int-hunter", "int-findymail"]),
+            ApiCredentialModel.provider_id == "int-hunter",
         )
     )
     if cred:
@@ -101,7 +101,7 @@ async def enrich_prospect_waterfall(db: AsyncSession, prospect: ProspectModel) -
                 prospect.email_provider = "Hunter.io (BYO Key)"
                 prospect.cached_enrichment = False
                 prospect.enrichment_cost_usd = 0.02
-                await verify_email_address(db, org_id, prospect, found, provider="Hunter.io", assumed_valid=True)
+                await verify_email_address(db, org_id, prospect, found, provider="Hunter.io-finder", assumed_valid=False)
                 await record_usage(db, org_id, "enrich_call", quantity=1.0, cost_usd=0.02)
                 await record_audit_log(db, org_id, "system", "prospect.enriched", "prospect", prospect.id)
                 await db.commit()

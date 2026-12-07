@@ -181,6 +181,8 @@ async def extract_domain_signals(domain: str) -> dict:
 
     try:
         status_code, body = await safe_http_get(url, timeout=6.0)
+        if status_code >= 400 or not body:
+            raise ValueError("Target returned no usable research evidence")
         if status_code < 400 and body:
             m_title = re.search(r"<title[^>]*>(.*?)</title>", body, re.IGNORECASE | re.DOTALL)
             if m_title:
@@ -204,15 +206,15 @@ async def extract_domain_signals(domain: str) -> dict:
                     signals.append(label)
     except ValueError:
         raise
-    except Exception:
-        pass
+    except Exception as exc:
+        raise ValueError("Target crawl failed") from exc
 
     return {
         "company_name": title.split("|")[0].split("-")[0].strip()[:80] or clean_domain,
         "domain": clean_domain,
         "source_url": url,
         "emails": emails,
-        "signals": signals or ["Public domain verified via live HTTP crawl"],
+        "signals": signals,
     }
 
 

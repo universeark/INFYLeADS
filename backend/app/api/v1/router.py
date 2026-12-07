@@ -13,6 +13,7 @@ from app.core.security import (
     SecretVault,
     TenantContext,
     get_current_tenant,
+    get_authenticated_identity,
     idempotency_store,
     rate_limit,
     require_role,
@@ -111,7 +112,7 @@ async def health_check():
 
 @api_router.get("/workspaces", response_model=list[WorkspaceOut])
 async def list_workspaces(
-    tenant: TenantContext = Depends(get_current_tenant),
+    tenant: TenantContext = Depends(get_authenticated_identity),
     db: AsyncSession = Depends(get_db),
 ):
     if tenant.user_id == "dev-local-user":
@@ -130,7 +131,7 @@ async def list_workspaces(
 @api_router.post("/orgs", response_model=WorkspaceOut, status_code=201)
 async def create_organization(
     body: OrganizationCreate,
-    tenant: TenantContext = Depends(get_current_tenant),
+    tenant: TenantContext = Depends(get_authenticated_identity),
     db: AsyncSession = Depends(get_db),
 ):
     org_id = f"org-{uuid.uuid4().hex[:12]}"

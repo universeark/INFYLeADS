@@ -45,6 +45,9 @@ export async function apiRequest<T>(
   }
 
   const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new ApiError(res.status, 'API_NOT_CONFIGURED', 'The API returned a non-JSON response. Configure VITE_API_BASE_URL with the deployed backend URL.');
+  }
   const data = contentType.includes('application/json') ? await res.json() : null;
 
   if (!res.ok) {

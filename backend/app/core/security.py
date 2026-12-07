@@ -361,6 +361,21 @@ async def _verify_supabase_token(token: str) -> dict[str, str] | None:
         return None
 
 
+async def get_authenticated_identity(
+    authorization: str | None = Header(default=None),
+) -> TenantContext:
+    """Authenticate without requiring an existing organization membership."""
+    if not authorization or not authorization.startswith("Bearer "):
+        if not settings.require_auth and settings.is_dev_or_test():
+            return TenantContext(user_id="dev-local-user", org_id="", role="owner", email="dev@local")
+        raise HTTPException(status_code=401, detail={"code": "UNAUTHORIZED", "message": "Missing Bearer token"})
+    token = authorization.removeprefix("Bearer ").strip()
+    identity = _verify_local_token(token) or await _verify_supabase_token(token)
+    if not identity:
+        raise HTTPException(status_code=401, detail={"code": "INVALID_TOKEN", "message": "Invalid or expired access token"})
+    return TenantContext(user_id=identity["user_id"], org_id="", role="viewer", email=identity["email"])
+
+
 async def get_current_tenant(
     authorization: str | None = Header(default=None),
     x_org_id: str | None = Header(default=None, alias="X-Org-Id"),

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import {
   ApprovalRequest,
@@ -139,11 +139,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [theme]);
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
+  const loadGeneration = useRef(0);
 
   const loadFromBackend = async (orgId: string) => {
+    const generation = ++loadGeneration.current;
     setLoadingData(true);
     setApiError(null);
     try {
+      const available = await apiRequest<Workspace[]>('/workspaces');
+      if (generation !== loadGeneration.current) return false;
+      if (!available.length) {
+        setApiError('No workspace yet. Create an organization to get started.');
+        return false;
+      }
+      setWorkspaces(available);
+      const selected = available.find(w => w.id === orgId) || available[0];
+      if (selected.id !== orgId) {
+        setActiveWorkspaceId(selected.id);
+        return false;
+      }
       const [wsList, pr, dj, dl, tk, cp, th, au, ex, ap, ig, usg, mem] = await Promise.all([
         apiRequest<Workspace[]>('/workspaces'),
         apiRequest<Prospect[]>('/prospects', { orgId }),
@@ -159,6 +173,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         apiRequest<UsageSummary>('/usage', { orgId }),
         apiRequest<OrgMember[]>(`/orgs/${orgId}/members`, { orgId }).catch(() => [] as OrgMember[]),
       ]);
+      if (generation !== loadGeneration.current) return false;
       if (wsList.length > 0) setWorkspaces(wsList);
       setProspects(pr);
       setDiscoveryJobs(dj);
@@ -176,16 +191,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setLastSyncedAt(new Date().toISOString());
       return true;
     } catch (err: unknown) {
+      if (generation !== loadGeneration.current) return false;
       const msg = err instanceof Error ? err.message : 'Unable to reach InfinityLeads backend API';
       setApiError(msg);
       return false;
     } finally {
-      setLoadingData(false);
+      if (generation === loadGeneration.current) setLoadingData(false);
     }
   };
 
   useEffect(() => {
     const resetLocalState = () => {
+      loadGeneration.current += 1;
       setWorkspaces(INITIAL_WORKSPACES);
       setActiveWorkspaceId(INITIAL_WORKSPACES[0].id);
       setProspects(INITIAL_PROSPECTS);
@@ -601,8 +618,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         backendOnline,
         loadingData,
         apiError,
-        supabaseSynced: backendOnline,
-        realtimeConnected: backendOnline,
+        supabaseSynced: false,
+        realtimeConnected: false,
         lastSyncedAt,
         refreshData: () => loadFromBackend(activeWorkspace.id).then(() => undefined),
         toasts,

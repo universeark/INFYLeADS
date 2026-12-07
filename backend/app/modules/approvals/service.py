@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit_log
@@ -148,6 +148,18 @@ async def verify_approval_for_execution(
         )
 
     if consume:
-        req.status = "consumed"
+        claimed = await db.execute(
+            update(ApprovalRequestModel)
+            .where(ApprovalRequestModel.id == approval_id,
+                   ApprovalRequestModel.org_id == org_id,
+                   ApprovalRequestModel.status == "approved",
+                   ApprovalRequestModel.expires_at > now,
+                   ApprovalRequestModel.payload_sha256 == current_hash)
+            .values(status="consumed")
+            .execution_options(synchronize_session=False)
+        )
+        if claimed.rowcount != 1:
+            raise HTTPException(status_code=409, detail={"code": "APPROVAL_ALREADY_CLAIMED", "message": "Approval is no longer available for execution"})
+        await db.refresh(req)
         await record_audit_log(db, org_id, "system", "approval.consumed", "approval_request", req.id)
     return req

@@ -88,6 +88,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       title: 'Core',
       items: [
         { to: '/dashboard', label: 'Overview', icon: <Activity className="h-4 w-4" /> },
+        { to: '/autopilot', label: 'Autopilot', icon: <Sparkles className="h-4 w-4" /> },
         {
           to: '/discovery',
           label: 'Lead Discovery',

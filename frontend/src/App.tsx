@@ -16,6 +16,9 @@ const AppShell = lazy(() =>
 const OverviewPage = lazy(() =>
   import('./pages/OverviewPage').then((m) => ({ default: m.OverviewPage }))
 );
+const AutopilotPage = lazy(() =>
+  import('./pages/AutopilotPage').then((m) => ({ default: m.AutopilotPage }))
+);
 const DiscoveryPage = lazy(() =>
   import('./pages/DiscoveryPage').then((m) => ({ default: m.DiscoveryPage }))
 );
@@ -84,6 +87,7 @@ export const App: React.FC = () => {
                       <Suspense fallback={<PageFallback />}>
                         <Routes>
                           <Route path="/dashboard" element={<OverviewPage />} />
+                          <Route path="/autopilot" element={<AutopilotPage />} />
                           <Route path="/discovery" element={<DiscoveryPage />} />
                           <Route path="/prospects" element={<ProspectsPage />} />
                           <Route path="/companies" element={<CompaniesPage />} />

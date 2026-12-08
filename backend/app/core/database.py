@@ -9,10 +9,15 @@ from app.core.config import settings
 if settings.database_url.startswith("sqlite"):
     os.makedirs("./data", exist_ok=True)
 
+_engine_kwargs: dict = {"echo": False, "future": True}
+if settings.database_url.startswith("postgresql+asyncpg"):
+    # PgBouncer / Supabase Transaction Pooler compatibility + health pre-ping
+    _engine_kwargs["pool_pre_ping"] = True
+    _engine_kwargs["connect_args"] = {"statement_cache_size": 0}
+
 engine = create_async_engine(
     settings.database_url,
-    echo=False,
-    future=True,
+    **_engine_kwargs,
 )
 
 # Enable WAL mode & foreign keys for SQLite (high-concurrency, zero-Docker)
